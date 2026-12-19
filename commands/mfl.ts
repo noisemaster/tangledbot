@@ -12,22 +12,39 @@ export const sendMFLEmbed = async (_bot: Bot, interaction: Interaction) => {
   const request = await fetch(leaderboard);
   const leaderboardData: any = await request.json();
 
-  const fwListings = leaderboardData
-    .filter((x: any) => x.leagueName === "fireworks pictures ltd")
-    .map((x: any) => `${x.ranking}. ${x.displayName} (${x.score})`)
-    .join("\n");
+  const fwPlayers = leaderboardData.filter(
+    (x: any) => x.leagueName === "fireworks pictures ltd",
+  );
 
-  console.log(fwListings);
+  // A Collapsible supports at most 10 items, so split larger leagues across
+  // multiple Collapsibles as evenly as possible.
+  const chunkCount = Math.ceil(fwPlayers.length / 10);
+  const baseSize = Math.floor(fwPlayers.length / chunkCount);
+  const remainder = fwPlayers.length % chunkCount;
+  const collapsibles: any[] = [];
+  let offset = 0;
+  for (let i = 0; i < chunkCount; i++) {
+    const size = baseSize + (i < remainder ? 1 : 0);
+    const chunk = fwPlayers.slice(offset, offset + size);
+    offset += size;
+    collapsibles.push({
+      type: 24 as any,
+      items: chunk.map((x: any) => ({
+        label: `${x.ranking}. ${x.displayName} (${x.score})`,
+        components: [
+          {
+            type: 10 as any,
+            content: x.movies,
+          },
+        ],
+      })),
+    });
+  }
 
   const components: any = [
     {
       type: 17 as any,
-      components: [
-        {
-          type: 10 as any,
-          content: fwListings,
-        },
-      ],
+      components: collapsibles,
     },
   ];
 
